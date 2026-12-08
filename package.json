@@ -1,6 +1,6 @@
 {
   "name": "@condenast/mobile-automation-core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shared mobile automation framework for Condé Nast apps (Vogue, Wired, GQ, etc.) — WebdriverIO + Appium + LambdaTest",
   "main": "index.js",
   "repository": {
