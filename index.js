@@ -45,6 +45,9 @@ module.exports.DetailPanelTemplate   = require('./src/templates/DetailPanelTempl
 module.exports.NoAdPanelTemplate     = require('./src/templates/NoAdPanelTemplate');
 module.exports.VideoPanelTemplate    = require('./src/templates/VideoPanelTemplate');
 
+// WDIO config factory
+module.exports.createSharedWdioConf  = require('./src/wdio/createSharedWdioConf');
+
 // Helpers
 module.exports.AdDebuggerOverlay     = require('./src/helpers/AdDebuggerOverlay');
 module.exports.FormattedAdPayload    = require('./src/helpers/FormattedAdPayload');

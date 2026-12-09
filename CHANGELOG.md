@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.0 — 2026-12-09
+
+### Added
+- `createSharedWdioConf(opts?)` — factory that returns the shared WebdriverIO config fragment (Jasmine, ReportManager hooks, `lambda-status` LambdaTest session update, `beforeTest`/`afterTest` screenshot-on-failure). App repos spread this into their own `wdio.conf.js` and add only their LambdaTest capabilities. Accepts `{ reportsDir, specsGlob }` for customisation.
+
 ## v1.0.0 — 2026-12-08
 
 ### Initial release
