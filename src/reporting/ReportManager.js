@@ -38,11 +38,13 @@ class ReportManager {
         this._baseAdCoverage = { configuredSlots: [], observedSlots: [] };
         this._scopedAdCoverage = new Map();
         this._finalizePromise = null;
-        const projectDir = path.resolve(__dirname, '..', '..');
-        const reportsDir = path.join(projectDir, 'reports');
+        const projectDir = path.resolve(opts.projectDir || opts.outputRoot || process.cwd());
+        const reportsDir = path.resolve(projectDir, opts.reportsDir || 'reports');
         this.outputDir = path.join(reportsDir, this.run.platform, `run-${this.run.runId}`);
         const junitDir = path.join(
-            projectDir, 'junit-results', this.run.platform, `run-${this.run.runId}`
+            path.resolve(projectDir, opts.junitDir || 'junit-results'),
+            this.run.platform,
+            `run-${this.run.runId}`
         );
 
         this._writers = [

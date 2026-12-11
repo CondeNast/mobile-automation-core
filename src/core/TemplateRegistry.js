@@ -67,7 +67,7 @@ function deepMerge(base, override) {
  */
 class TemplateRegistry {
     static get(componentKey, appName, platform, appRoot) {
-        const root = appRoot || process.cwd();
+        const root = path.resolve(appRoot || process.cwd());
 
         const components = TemplateRegistry._loadComponents(appName, root);
         const appConfig  = TemplateRegistry._loadAppConfig(appName, platform, root);
@@ -116,9 +116,12 @@ class TemplateRegistry {
             verified:           component._verified || false,
             appName,
             platform,
+            appRoot:             root,
             bundleId:           appConfig.bundleId,
             expectedCnsVersion: appConfig.expectedCnsVersion || null,
             auth:               appConfig.auth       || {},
+            consent:            appConfig.consent    || {},
+            debug:              appConfig.debug      || {},
             navigation:         appConfig.navigation || {},
             ftue:               appConfig.ftue        || {},
             preferences:        appConfig.preferences || {},

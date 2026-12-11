@@ -14,11 +14,15 @@ const { recordSessionFailure } = require('../helpers/SessionHealth');
  *
  * @param {object} [opts]
  * @param {string} [opts.reportsDir='reports']  Root directory for screenshots.
+ * @param {string} [opts.junitDir='junit-results']  Root directory for JUnit output.
+ * @param {string} [opts.projectDir=process.cwd()]  Consuming repository root.
  * @param {string} [opts.specsGlob='./test/specs/**\/*.spec.js']  Spec glob.
  * @returns {object}  WebdriverIO config fragment.
  */
 function createSharedWdioConf(opts = {}) {
     const reportsDir = opts.reportsDir || 'reports';
+    const junitDir   = opts.junitDir   || 'junit-results';
+    const projectDir = path.resolve(opts.projectDir || process.cwd());
     const specsGlob  = opts.specsGlob  || './test/specs/**/*.spec.js';
 
     const jasmineTimeoutMs = Number(
@@ -91,6 +95,9 @@ function createSharedWdioConf(opts = {}) {
                 appBuild,
                 specFile,
                 component: specFile.replace(/\.spec\.js$/, ''),
+                projectDir,
+                reportsDir,
+                junitDir,
             });
 
             console.log(`[ReportManager] Initialized for ${specFile} on ${deviceName} (${platform})`);
@@ -146,7 +153,7 @@ function createSharedWdioConf(opts = {}) {
                     if (!screenshotPath) {
                         try {
                             const screenshotName = `${Date.now()}.png`;
-                            const screenshotDir  = path.resolve(process.cwd(), reportsDir, 'screenshots');
+                            const screenshotDir  = path.resolve(projectDir, reportsDir, 'screenshots');
                             await fs.promises.mkdir(screenshotDir, { recursive: true });
                             await browser.saveScreenshot(path.join(screenshotDir, screenshotName));
                             screenshotPath = `${reportsDir}/screenshots/${screenshotName}`;
