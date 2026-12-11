@@ -1,6 +1,6 @@
 {
   "name": "@condenast/mobile-automation-core",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Shared mobile automation framework for Condé Nast apps (Vogue, Wired, GQ, etc.) — WebdriverIO + Appium + LambdaTest",
   "main": "index.js",
   "repository": {
@@ -35,7 +35,15 @@
     "test": "jest --runInBand",
     "prepublishOnly": "node -e \"console.log('Publishing @condenast/mobile-automation-core v' + require('./package.json').version)\""
   },
-  "keywords": ["condenast", "mobile", "automation", "appium", "webdriverio", "ads", "gam"],
+  "keywords": [
+    "condenast",
+    "mobile",
+    "automation",
+    "appium",
+    "webdriverio",
+    "ads",
+    "gam"
+  ],
   "license": "UNLICENSED",
   "private": false
 }
