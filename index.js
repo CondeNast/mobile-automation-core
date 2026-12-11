@@ -53,3 +53,4 @@ module.exports.AdDebuggerOverlay     = require('./src/helpers/AdDebuggerOverlay'
 module.exports.FormattedAdPayload    = require('./src/helpers/FormattedAdPayload');
 module.exports.PrivacyConsent        = require('./src/helpers/PrivacyConsent');
 module.exports.SessionHealth         = require('./src/helpers/SessionHealth');
+module.exports.IOSSystemAlert        = require('./src/helpers/IOSSystemAlert');

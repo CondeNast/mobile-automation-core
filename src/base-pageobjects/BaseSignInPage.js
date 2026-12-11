@@ -1,6 +1,7 @@
 'use strict';
 
 const Page = require('../core/Page');
+const { resolveIOSSystemAlertIfPresent } = require('../helpers/IOSSystemAlert');
 
 /**
  * Base sign-in page object.
@@ -237,7 +238,7 @@ class BaseSignInPage extends Page {
                 try {
                     const button = await $(selector);
                     if (!await button.isDisplayed().catch(() => false)) continue;
-                    console.log('  [Auth] Continuing with the existing Vogue account');
+                    console.log('  [Auth] Continuing with the existing account');
                     await button.click();
                     await driver.pause(5000);
                     return true;
@@ -264,97 +265,23 @@ class BaseSignInPage extends Page {
      */
     async dismissAppleSignInIfPresent(maxWaitMs = 20000) {
         if (driver.isAndroid) return;
-
-        // Quick check — if no alert is present right now, wait a short grace period
-        // then re-check before starting the full polling loop. This avoids spending
-        // 3+ seconds per call when the popup never appears.
-        let alertDetected = false;
-        try { await driver.getAlertText(); alertDetected = true; } catch (_) {}
-        if (!alertDetected) {
-            await driver.pause(3000);
-            try { await driver.getAlertText(); alertDetected = true; } catch (_) {}
-            if (!alertDetected) return; // no popup — exit immediately
+        const configured = (this.config.auth && this.config.auth.systemAlerts) || {};
+        const options = { ...configured, dismissNonTracking: true };
+        const initialGraceMs = Number(configured.initialGraceMs) || 3000;
+        const pollIntervalMs = Number(configured.pollIntervalMs) || 1000;
+        const deadline = Date.now() + maxWaitMs;
+        let result = await resolveIOSSystemAlertIfPresent(options);
+        if (!result.found) {
+            await driver.pause(initialGraceMs);
+            result = await resolveIOSSystemAlertIfPresent(options);
+            if (!result.found) return;
         }
 
-        const deadline = Date.now() + maxWaitMs;
-
         while (Date.now() < deadline) {
-            // Read the alert text first so we can route to the correct action.
-            // iOS can show two distinct alerts in the sign-in flow:
-            //   1. Tracking-permission — "Allow '<App>' to track your activity…"
-            //      → must be ACCEPTED (Allow) so the app's own consent flow continues.
-            //   2. Apple Account / Sign in with Apple sheet
-            //      → must be DISMISSED (Cancel / Not Now).
-            // Blindly calling dismissAlert() on case 1 cancels tracking consent and
-            // leaves the SIGN IN button on screen, blocking the email-field wait.
-            let alertText = '';
-            try { alertText = String(await driver.getAlertText()); } catch (_) {}
-
-            const isTrackingAlert = /track\s*(your\s*)?activity|app\s*tracking\s*transparency/i.test(alertText);
-
-            if (isTrackingAlert) {
-                // Accept the system tracking-permission prompt so the app's flow continues.
-                console.log('[SignInPage] Accepting iOS tracking-permission alert.');
-                try {
-                    await driver.acceptAlert();
-                    await driver.pause(1500);
-                    try { await driver.getAlertText(); } catch (_) { return; }
-                } catch (_) {}
-                try {
-                    await driver.executeScript('mobile: alert', { action: 'accept' });
-                    await driver.pause(1500);
-                    try { await driver.getAlertText(); } catch (_) { return; }
-                } catch (_) {}
-                // Fallback: tap the Allow button directly
-                for (const sel of ['~Allow', '-ios class chain:**/XCUIElementTypeButton[`label == "Allow"`]']) {
-                    try {
-                        const el = await $(sel);
-                        if (await el.isDisplayed().catch(() => false)) {
-                            await el.click();
-                            await driver.pause(1500);
-                            try { await driver.getAlertText(); } catch (_) { return; }
-                            break;
-                        }
-                    } catch (_) {}
-                }
-            } else {
-                // Strategy 1: native WebDriver alert dismiss (Apple Account / unknown)
-                try {
-                    await driver.dismissAlert();
-                    await driver.pause(1500);
-                    // Confirm it's gone — if getAlertText throws, no alert present
-                    try { await driver.getAlertText(); } catch (_) { return; }
-                } catch (_) {}
-
-                // Strategy 2: XCUITest mobile alert command
-                try {
-                    await driver.executeScript('mobile: alert', { action: 'dismiss' });
-                    await driver.pause(1500);
-                    try { await driver.getAlertText(); } catch (_) { return; }
-                } catch (_) {}
-
-                // Strategy 3: tap a button by label — covers non-standard system sheets
-                const buttonLabels = [
-                    '-ios class chain:**/XCUIElementTypeButton[`label == "Cancel"`]',
-                    '-ios class chain:**/XCUIElementTypeButton[`label == "Not Now"`]',
-                    '-ios class chain:**/XCUIElementTypeButton[`label == "Don\'t Use"`]',
-                    '~Cancel',
-                    '~Not Now',
-                ];
-                for (const sel of buttonLabels) {
-                    try {
-                        const el = await $(sel);
-                        if (await el.isDisplayed().catch(() => false)) {
-                            await el.click();
-                            await driver.pause(1500);
-                            try { await driver.getAlertText(); } catch (_) { return; }
-                            break;
-                        }
-                    } catch (_) {}
-                }
-            }
-
-            await driver.pause(1000);
+            if (result.resolvedCurrent && result.remainingText === null) return;
+            await driver.pause(pollIntervalMs);
+            result = await resolveIOSSystemAlertIfPresent(options);
+            if (!result.found) return;
         }
 
         console.warn('[SignInPage] dismissAppleSignInIfPresent: dialog may still be present after timeout');

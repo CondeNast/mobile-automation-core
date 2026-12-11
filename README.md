@@ -40,33 +40,16 @@ Full public API is exported from `index.js`. **Never import from `src/` directly
 
 ## Publishing a new version
 
+Publishing is fully automated via GitHub Actions — **you never run `npm publish` locally and no PAT is required**. The CI workflow (`publish.yml`) uses the built-in `secrets.GITHUB_TOKEN` that GitHub provides automatically to every workflow run.
+
 ### Prerequisites
 
-- npm authenticated to GitHub Packages with `write:packages` scope
-- Maintainer access on `CondeNast/mobile-automation-core`
+- Write access to `CondeNast/mobile-automation-core`
+- `gh` CLI installed (`brew install gh`) and authenticated (`gh auth login`)
 
-### Step 1 — Authenticate to GitHub Packages (once per machine)
+### Step 1 — Make your changes on a feature branch
 
-```bash
-gh auth login -h github.com -s write:packages
-export GITHUB_TOKEN=$(gh auth token)
-```
-
-Configure npm to use GitHub Packages for the `@condenast` scope:
-
-```bash
-# Check that .npmrc already contains this line; add it if not:
-echo "@condenast:registry=https://npm.pkg.github.com" >> ~/.npmrc
-echo "//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}" >> ~/.npmrc
-```
-
-If you see an SSO error after login:
-1. Go to `github.com/settings/tokens`
-2. Find the token → **Configure SSO → Authorize → CondeNast**
-
-### Step 2 — Make your changes
-
-Work on a feature branch. Never push directly to `main` — branch protection requires a PR.
+Never push directly to `main` — branch protection requires a PR.
 
 ```bash
 git checkout -b feat/my-change
@@ -76,28 +59,28 @@ git commit -m "feat: describe what changed"
 git push -u origin feat/my-change
 ```
 
-### Step 3 — Bump the version
+### Step 2 — Bump the version
 
 Follow [semver](https://semver.org):
 
 | Change type | Version bump | Example |
 |-------------|-------------|---------|
-| New export / backwards-compatible feature | **minor** | `1.0.1` → `1.1.0` |
-| Breaking change to a public export | **major** | `1.1.0` → `2.0.0` |
 | Bug fix, internal refactor | **patch** | `1.1.0` → `1.1.1` |
-
-Edit `package.json` manually or use npm:
+| New export / backwards-compatible feature | **minor** | `1.1.1` → `1.2.0` |
+| Breaking change to a public export | **major** | `1.2.0` → `2.0.0` |
 
 ```bash
-npm version minor   # or patch / major
+npm version patch   # or minor / major
 ```
 
-### Step 4 — Update CHANGELOG.md
+This updates `package.json` and creates a local commit. Do **not** push the tag yet.
+
+### Step 3 — Update CHANGELOG.md
 
 Add a new entry at the top of `CHANGELOG.md`:
 
 ```md
-## v1.2.0 — YYYY-MM-DD
+## v1.1.1 — YYYY-MM-DD
 
 ### Added
 - One-line description of each new export or behaviour
@@ -109,28 +92,68 @@ Add a new entry at the top of `CHANGELOG.md`:
 - Description of any breaking change and what callers must update
 ```
 
-### Step 5 — Open and merge a PR
+Commit the CHANGELOG update:
 
 ```bash
-gh pr create --title "feat: my change (v1.2.0)" --body "..."
+git add CHANGELOG.md
+git commit -m "chore: update CHANGELOG for v1.1.1"
+git push origin feat/my-change
+```
+
+### Step 4 — Open and merge a PR
+
+```bash
+gh pr create --title "feat: my change (v1.1.1)" --body "..."
 ```
 
 Get it reviewed and merged into `main`.
 
-### Step 6 — Publish from main
+### Step 5 — Tag the release (triggers publish)
 
-After the PR is merged, pull `main` and publish:
+After the PR is merged:
 
 ```bash
 git checkout main
 git pull origin main
-npm publish
+git tag v1.1.1          # must match the version in package.json
+git push origin v1.1.1
 ```
 
-The `prepublishOnly` script prints the version being published as a sanity check. The package is published to `https://npm.pkg.github.com` (configured in `publishConfig`).
+Pushing the tag triggers the `publish.yml` GitHub Actions workflow. Watch it at:
+`https://github.com/CondeNast/mobile-automation-core/actions`
 
-Verify the new version appears at:
+The workflow runs unit tests and then publishes to GitHub Packages using `secrets.GITHUB_TOKEN` — no PAT needed.
+
+### How to check the current published version
+
+Before starting work, confirm what version is currently live:
+
+```bash
+export GITHUB_TOKEN=$(gh auth token)
+npm view @condenast/mobile-automation-core version
+```
+
+To see all published versions:
+
+```bash
+export GITHUB_TOKEN=$(gh auth token)
+npm view @condenast/mobile-automation-core versions --json
+```
+
+Or check the GitHub Packages page:
 `https://github.com/CondeNast/mobile-automation-core/packages`
+
+---
+
+### Step 6 — Confirm the package is live
+
+Once the workflow is green, the new version appears at:
+`https://github.com/CondeNast/mobile-automation-core/packages`
+
+App repos (Wired, GQ, etc.) can now install the new version — see [Updating an app repo to a new version](#updating-an-app-repo-to-a-new-version).
+
+> **Why not `npm publish` locally?**
+> GitHub Packages always requires auth to publish. The `publish.yml` CI workflow uses `secrets.GITHUB_TOKEN` (a short-lived token GitHub generates automatically per workflow run). Running `npm publish` locally would require a Personal Access Token with `write:packages` scope, which is unnecessary overhead when the CI flow works out of the box.
 
 ---
 

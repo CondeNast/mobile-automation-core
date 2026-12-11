@@ -23,16 +23,48 @@ class BaseFtuePage extends Page {
     get _ftue() { return this.config.ftue || {}; }
     get _auth()  { return (this.config.auth && this.config.auth.selectors) || {}; }
 
+    get _privacyOptions() {
+        return {
+            acceptSelectors: [
+                this._ftue.privacyConsentButton,
+                this._ftue.privacyConsentButtonFallback,
+                this._ftue.privacyChoicesAcceptButton,
+                this._ftue.privacyChoicesAcceptButtonFallback,
+            ].filter(Boolean),
+            titleSelectors: [
+                this._ftue.privacyChoicesTitle,
+                this._ftue.privacyChoicesTitleFallback,
+            ].filter(Boolean),
+            closeSelectors: [
+                this._ftue.privacyChoicesCloseButton,
+                this._ftue.privacyChoicesCloseButtonFallback,
+            ].filter(Boolean),
+            allowWebView: this._ftue.privacyConsentAllowWebView !== false,
+            nativePollTimeoutMs: this._ftue.privacyConsentPollTimeoutMs,
+            nativePollIntervalMs: this._ftue.privacyConsentPollIntervalMs,
+            dismissTimeoutMs: this._ftue.privacyDismissTimeoutMs,
+            dismissPollIntervalMs: this._ftue.privacyDismissPollIntervalMs,
+            dismissStablePolls: this._ftue.privacyDismissStablePolls,
+            saveMaxAttempts: this._ftue.privacySaveMaxAttempts,
+            saveRetryIntervalMs: this._ftue.privacySaveRetryIntervalMs,
+            systemAlertOptions: (this.config.auth && this.config.auth.systemAlerts) || {},
+        };
+    }
+
+    async dismissPrivacyConsentIfPresent() {
+        return acceptPrivacyIfPresent(this._privacyOptions);
+    }
+
     async _waitForAuthElement(selector, timeout) {
         await driver.waitUntil(async () => {
             // Consent may appear after our initial check while the app finishes loading.
-            await acceptPrivacyIfPresent();
+            await acceptPrivacyIfPresent({ ...this._privacyOptions, nativePollTimeoutMs: 0 });
             return $(selector).isDisplayed().catch(() => false);
         }, { timeout, interval: 500, timeoutMsg: `Sign-in element ${selector} was not displayed after checking privacy consent` });
     }
 
     async navigateToSignIn(dismissAppleSignInIfPresent) {
-        await acceptPrivacyIfPresent();
+        await this.dismissPrivacyConsentIfPresent();
         // Android: dismiss Fides banner before and after tapping Sign In
         if (driver.isAndroid && this._ftue.fidesAcceptButton) {
             await this._dismissFidesIfPresent(this._ftue.fidesAcceptButton);
@@ -65,7 +97,7 @@ class BaseFtuePage extends Page {
             }
         }
 
-        await acceptPrivacyIfPresent();
+        await this.dismissPrivacyConsentIfPresent();
 
         if (driver.isAndroid && this._ftue.fidesAcceptButton) {
             await this._dismissFidesIfPresent(this._ftue.fidesAcceptButton);
