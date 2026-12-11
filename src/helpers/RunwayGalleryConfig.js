@@ -4,9 +4,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadRunwayCollectionModelDetailsConfig } = require('./RunwayCollectionModelDetailsConfig');
 
-function loadRunwayGalleryConfig(platform, file = process.env.RUNWAY_GALLERY_CONFIG) {
+function loadRunwayGalleryConfig(
+    platform,
+    file = process.env.RUNWAY_GALLERY_CONFIG,
+    options = {}
+) {
     if (platform !== 'ios') throw new Error('Runway gallery currently supports iOS only');
-    const filename = path.resolve(file || 'apps/vogue/config/runway-gallery.ios.json');
+    const appName = options.appName || process.env.APP || 'vogue';
+    const appRoot = path.resolve(options.appRoot || process.cwd());
+    const filename = path.resolve(
+        appRoot,
+        file || `apps/${appName}/config/runway-gallery.ios.json`
+    );
     const settings = JSON.parse(fs.readFileSync(filename, 'utf8'));
     settings.sourceTab = process.env.RUNWAY_GALLERY_SOURCE_TAB || settings.sourceTab;
     if (!['collection', 'details'].includes(settings.sourceTab)) throw new Error('Gallery sourceTab must be collection or details');
@@ -52,7 +61,11 @@ function loadRunwayGalleryConfig(platform, file = process.env.RUNWAY_GALLERY_CON
         rules.requiredArrayFields.some(field => typeof field !== 'string' || !field.trim()))) {
         throw new Error('Gallery requiredArrayFields must contain nonempty field names');
     }
-    const base = loadRunwayCollectionModelDetailsConfig(platform);
+    const base = loadRunwayCollectionModelDetailsConfig(
+        platform,
+        options.modelDetailsConfigFile,
+        { ...options, appName, appRoot }
+    );
     return { ...base, componentKey: 'runway_gallery', displayName: 'Runway Full-screen Gallery',
         expectedCnsVersion: rules.expectedPayload.ctx_cns_version || base.expectedCnsVersion,
         navigation: { ...base.navigation, adDebugAoTestValue: process.env.AD_DEBUG_AO_TEST || rules.expectedPayload.ao_test || base.navigation.adDebugAoTestValue },

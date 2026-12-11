@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('fs');
 const path = require('path');
 
 /**
@@ -26,12 +27,32 @@ class TestSetup {
      * @param {object} config - Merged component config from TemplateRegistry.
      *   Required fields: bundleId, appName.
      */
-    constructor(config) {
+    constructor(config, opts = {}) {
         this.config = config;
 
-        const pageObjectsDir = path.resolve(
-            __dirname, `../../apps/${config.appName}/pageobjects`
+        const appRoot = path.resolve(opts.appRoot || config.appRoot || process.cwd());
+        const pageObjectsDir = opts.pageObjectsDir
+            ? path.resolve(appRoot, opts.pageObjectsDir)
+            : path.join(appRoot, 'apps', config.appName, 'pageobjects');
+
+        const pageObjectFiles = [
+            'ftue.page.js',
+            'signin.page.js',
+            'preferences.page.js',
+            'home.page.js',
+            'profile.page.js',
+            'settings.page.js',
+            'debug-tool.page.js',
+        ];
+        const missingFiles = pageObjectFiles.filter(file =>
+            !fs.existsSync(path.join(pageObjectsDir, file))
         );
+        if (missingFiles.length > 0) {
+            throw new Error(
+                `Missing page objects for "${config.appName}" under ${pageObjectsDir}: ` +
+                missingFiles.join(', ')
+            );
+        }
 
         // Page objects export a class — instantiate each with the merged config
         // so base page objects can read selectors from config instead of hardcoding them.

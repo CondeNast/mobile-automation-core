@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.3.0 — 2026-12-11
+
+### Added
+- Consumer-repository contract tests covering app-owned templates, page objects, config namespaces, and report output.
+- Public exports for the Runway templates and config loaders.
+- Optional `appRoot`, report, and JUnit output roots for package consumers.
+
+### Fixed
+- Resolve brand page objects from the consuming repository instead of the installed package directory.
+- Propagate `debug` and `consent` namespaces through `TemplateRegistry`.
+- Write reports, JUnit files, and failure screenshots under the consuming repository.
+- Resolve Runway configuration from the selected app and app root instead of hardcoding Vogue paths.
+
 ## v1.1.0 — 2026-12-09
 
 ### Added

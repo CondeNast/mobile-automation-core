@@ -4,9 +4,18 @@ const fs = require('fs');
 const path = require('path');
 const { loadRunwayCollectionConfig } = require('./RunwayCollectionConfig');
 
-function loadRunwayCollectionModelDetailsConfig(platform, file = process.env.RUNWAY_COLLECTION_MODEL_DETAILS_CONFIG) {
+function loadRunwayCollectionModelDetailsConfig(
+    platform,
+    file = process.env.RUNWAY_COLLECTION_MODEL_DETAILS_CONFIG,
+    options = {}
+) {
     if (platform !== 'ios') throw new Error('Runway collection detail currently supports iOS only');
-    const filename = path.resolve(file || 'apps/vogue/config/runway-collection-model-details.ios.json');
+    const appName = options.appName || process.env.APP || 'vogue';
+    const appRoot = path.resolve(options.appRoot || process.cwd());
+    const filename = path.resolve(
+        appRoot,
+        file || `apps/${appName}/config/runway-collection-model-details.ios.json`
+    );
     const settings = JSON.parse(fs.readFileSync(filename, 'utf8'));
     for (const key of ['collectionBackSelector', 'modelImageSelector', 'collectionImageSelector', 'collectionTabSelector', 'detailsTabSelector', 'collectionSelectedSelector', 'detailsSelectedSelector']) {
         if (typeof settings[key] !== 'string' || !settings[key].trim()) {
@@ -70,7 +79,11 @@ function loadRunwayCollectionModelDetailsConfig(platform, file = process.env.RUN
     if (new Set(allRules.map(rules => rules.expectedPayload.ao_test)).size !== 1) {
         throw new Error('Collection and Details expectations must use the same ao_test');
     }
-    const base = loadRunwayCollectionConfig(platform);
+    const base = loadRunwayCollectionConfig(
+        platform,
+        options.collectionConfigFile,
+        { ...options, appName, appRoot }
+    );
     return {
         ...base, componentKey: 'runway_collection_model_details', displayName: 'Runway Collection Model Details',
         adSlotInstances: ['collection:mid_content_0', 'collection:footer', 'details:mid_content_0', 'details:footer'],

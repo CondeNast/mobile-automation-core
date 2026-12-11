@@ -4,9 +4,18 @@ const fs = require('fs');
 const path = require('path');
 const TemplateRegistry = require('../core/TemplateRegistry');
 
-function loadRunwayCollectionConfig(platform, file = process.env.RUNWAY_COLLECTION_CONFIG) {
+function loadRunwayCollectionConfig(
+    platform,
+    file = process.env.RUNWAY_COLLECTION_CONFIG,
+    options = {}
+) {
     if (!['ios', 'android'].includes(platform)) throw new Error('Runway platform must be ios or android');
-    const filename = path.resolve(file || `apps/vogue/config/runway-collection.${platform}.json`);
+    const appName = options.appName || process.env.APP || 'vogue';
+    const appRoot = path.resolve(options.appRoot || process.cwd());
+    const filename = path.resolve(
+        appRoot,
+        file || `apps/${appName}/config/runway-collection.${platform}.json`
+    );
     const settings = JSON.parse(fs.readFileSync(filename, 'utf8'));
     const requireText = (value, name) => {
         if (typeof value !== 'string' || !value.trim()) {
@@ -76,8 +85,12 @@ function loadRunwayCollectionConfig(platform, file = process.env.RUNWAY_COLLECTI
     const expectedSlots = settings.scanAdditionalSlots
         ? Array.from({ length: settings.targetAds }, (_, index) => ({ ...settings.slots[0], name: `${settings.slots[0].adSlotType}_${index}` }))
         : settings.slots.slice(0, settings.targetAds);
-    const home = TemplateRegistry.get('home', 'vogue', platform).config;
-    const setup = JSON.parse(fs.readFileSync(path.resolve(__dirname, `../../apps/vogue/config/runway-setup.${platform}.json`), 'utf8'));
+    const home = TemplateRegistry.get('home', appName, platform, appRoot).config;
+    const setupFile = path.resolve(
+        appRoot,
+        options.setupFile || `apps/${appName}/config/runway-setup.${platform}.json`
+    );
+    const setup = JSON.parse(fs.readFileSync(setupFile, 'utf8'));
     const base = { ...home, ...setup, selectors: { ...home.selectors, ...setup.selectors } };
     // Reuse overlay controls only; never inherit Homepage targeting or its scroll reset.
     const overlay = Object.fromEntries(Object.entries(base.selectors).filter(([key]) =>
@@ -88,7 +101,13 @@ function loadRunwayCollectionConfig(platform, file = process.env.RUNWAY_COLLECTI
         ctx_template: null, channel: null, adSlotType: null,
         expectedCnsVersion: settings.expectedCnsVersion || base.expectedCnsVersion,
         adSlotInstances: expectedSlots.map(slot => slot.name),
-        selectors: { ...overlay, ...settings, slots: expectedSlots, cnt_platform: 'vogue_app', env_device_type: platform },
+        selectors: {
+            ...overlay,
+            ...settings,
+            slots: expectedSlots,
+            cnt_platform: settings.cntPlatform || `${appName}_app`,
+            env_device_type: platform,
+        },
         navigation: {
             ...base.navigation,
             adDebugAoTestValue: process.env.AD_DEBUG_AO_TEST || settings.adDebugAoTestValue || base.navigation.adDebugAoTestValue,
